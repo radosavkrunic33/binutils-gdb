@@ -87,7 +87,10 @@ proc run_dump_test_abi { abi name args } {
     if { [lindex $args 0] == "noarch" } {
 	set asflags [regsub -- {-march=[^[:blank:]]*} $asflags {}]
 	set args [lreplace $args 0 0]
-    }
+    } elseif { [lindex $args 0] == "prer6" } {
+	set asflags [concat $asflags [mips_prer6_asflags $asflags]]
+	set args [lreplace $args 0 0]	
+	}
     if !$has_abi($abi) {
 	lappend args {notarget *-*-*}
     }
@@ -132,6 +135,20 @@ proc run_dump_test_eabi { name args } {
     run_dump_test_abi eabi $name [lindex $args 0]
 }
 
+# Return the GAS option needed to assemble pre-R6-only code (MIPS16,
+# microMIPS, JALX, BLTZAL, LWL/LWR, legacy NaN, FP32, pre-R6 JR
+# encoding) on targets whose GAS defaults to an R6 ISA: "-march=from-abi",
+# unless ASFLAGS already selects an ISA.  Return "" on all other
+# targets, so their tests are unaffected.
+proc mips_prer6_asflags { {asflags "" } } {
+    global mips_default_isa_r6
+    if { $mips_default_isa_r6
+         && ![regexp -- {(^|\s)(-march=\S+|-mips(1|2|3|4|5|32|64)(r\d)?)(\s|$)} $asflags] } {
+        return "-march=from-abi"
+    }
+    return ""
+}
+
 set has_abi(o32) [expr ![istarget *-*-openbsd*] \
 		     && ![istarget mips64*el-ps2-elf*]]
 set has_abi(n32) [expr [istarget *-img-elf*] \
@@ -153,6 +170,9 @@ set has_abi(eabi) [expr [istarget *-*-elf] \
 set irix [expr [istarget *-*-irix*]]
 set linux_gnu [expr [istarget mips*-*-linux*]]
 set embedded_elf [expr [istarget mips*-*-elf]]
+set mips_default_isa_r6 [expr { [istarget mipsisa32r6*-*-*]
+                           || [istarget mipsisa64r6*-*-*]
+                           || [istarget mips*-img-*] }]
 
 # Set defaults.
 set abi_asflags(o32) ""
@@ -332,56 +352,56 @@ run_dump_test "mips16-1"
 # MIPS branch offset final link checking.
 run_dump_test "branch-misc-1"
 run_dump_test "branch-misc-2"
-run_dump_test_o32 "branch-absolute"
-run_dump_test_o32 "branch-absolute-addend"
-run_dump_test_n32 "branch-absolute-n32"
-run_dump_test_n32 "branch-absolute-addend-n32"
-run_dump_test_n64 "branch-absolute-n64"
-run_dump_test_n64 "branch-absolute-addend-n64"
+run_dump_test_o32 "branch-absolute" prer6
+run_dump_test_o32 "branch-absolute-addend" prer6
+run_dump_test_n32 "branch-absolute-n32" prer6
+run_dump_test_n32 "branch-absolute-addend-n32" prer6
+run_dump_test_n64 "branch-absolute-n64" prer6
+run_dump_test_n64 "branch-absolute-addend-n64" prer6
 
-run_dump_test_o32 "mips16-pcrel-0"
+run_dump_test_o32 "mips16-pcrel-0" prer6
 run_dump_test_o32 "mips16-pcrel-1" noarch
 run_dump_test_o32 "mips16e2-pcrel-0" noarch
 run_dump_test_o32 "mips16e2-pcrel-1" noarch
-run_dump_test_o32 "mips16-pcrel-addend-2"
+run_dump_test_o32 "mips16-pcrel-addend-2" prer6
 run_dump_test_o32 "mips16-pcrel-addend-6"
 run_dump_test_o32 "mips16e2-pcrel-addend-2" noarch
 run_dump_test_o32 "mips16e2-pcrel-addend-6" noarch
-run_dump_test_n32 "mips16-pcrel-n32-0"
-run_dump_test_n32 "mips16-pcrel-n32-1"
-run_dump_test_n64 "mips16-pcrel-n64-sym32-0"
-run_dump_test_n64 "mips16-pcrel-n64-sym32-1"
+run_dump_test_n32 "mips16-pcrel-n32-0" prer6
+run_dump_test_n32 "mips16-pcrel-n32-1" prer6
+run_dump_test_n64 "mips16-pcrel-n64-sym32-0" prer6
+run_dump_test_n64 "mips16-pcrel-n64-sym32-1" prer6
 run_dump_test_n32 "mips16e2-pcrel-n32-0" noarch
 run_dump_test_n32 "mips16e2-pcrel-n32-1" noarch
 run_dump_test_n64 "mips16e2-pcrel-n64-sym32-0" noarch
 run_dump_test_n64 "mips16e2-pcrel-n64-sym32-1" noarch
 
-run_dump_test_o32 "mips16-branch-2"
-run_dump_test_o32 "mips16-branch-3"
-run_dump_test_o32 "mips16-branch-addend-2"
-run_dump_test_o32 "mips16-branch-addend-3"
-run_dump_test_o32 "mips16-branch-absolute"
-run_dump_test_o32 "mips16-branch-absolute-1"
-run_dump_test_o32 "mips16-branch-absolute-2"
-run_dump_test_o32 "mips16-branch-absolute-addend"
-run_dump_test_o32 "mips16-branch-absolute-addend-1"
-run_dump_test_n32 "mips16-branch-absolute-n32"
-run_dump_test_n32 "mips16-branch-absolute-n32-1"
-run_dump_test_n32 "mips16-branch-absolute-n32-2"
-run_dump_test_n32 "mips16-branch-absolute-addend-n32"
-run_dump_test_n32 "mips16-branch-absolute-addend-n32-1"
-run_dump_test_n64 "mips16-branch-absolute-n64"
-run_dump_test_n64 "mips16-branch-absolute-n64-1"
-run_dump_test_n64 "mips16-branch-absolute-n64-2"
-run_dump_test_n64 "mips16-branch-absolute-addend-n64"
-run_dump_test_n64 "mips16-branch-absolute-addend-n64-1"
+run_dump_test_o32 "mips16-branch-2" prer6
+run_dump_test_o32 "mips16-branch-3" prer6
+run_dump_test_o32 "mips16-branch-addend-2" prer6
+run_dump_test_o32 "mips16-branch-addend-3" prer6
+run_dump_test_o32 "mips16-branch-absolute" prer6
+run_dump_test_o32 "mips16-branch-absolute-1" prer6
+run_dump_test_o32 "mips16-branch-absolute-2" prer6
+run_dump_test_o32 "mips16-branch-absolute-addend" prer6
+run_dump_test_o32 "mips16-branch-absolute-addend-1" prer6
+run_dump_test_n32 "mips16-branch-absolute-n32" prer6
+run_dump_test_n32 "mips16-branch-absolute-n32-1" prer6
+run_dump_test_n32 "mips16-branch-absolute-n32-2" prer6
+run_dump_test_n32 "mips16-branch-absolute-addend-n32" prer6
+run_dump_test_n32 "mips16-branch-absolute-addend-n32-1" prer6
+run_dump_test_n64 "mips16-branch-absolute-n64" prer6
+run_dump_test_n64 "mips16-branch-absolute-n64-1" prer6
+run_dump_test_n64 "mips16-branch-absolute-n64-2" prer6
+run_dump_test_n64 "mips16-branch-absolute-addend-n64" prer6
+run_dump_test_n64 "mips16-branch-absolute-addend-n64-1" prer6
 
-run_dump_test_o32 "micromips-branch-absolute"
-run_dump_test_o32 "micromips-branch-absolute-addend"
-run_dump_test_n32 "micromips-branch-absolute-n32"
-run_dump_test_n32 "micromips-branch-absolute-addend-n32"
-run_dump_test_n64 "micromips-branch-absolute-n64"
-run_dump_test_n64 "micromips-branch-absolute-addend-n64"
+run_dump_test_o32 "micromips-branch-absolute" prer6
+run_dump_test_o32 "micromips-branch-absolute-addend" prer6
+run_dump_test_n32 "micromips-branch-absolute-n32" prer6
+run_dump_test_n32 "micromips-branch-absolute-addend-n32" prer6
+run_dump_test_n64 "micromips-branch-absolute-n64" prer6
+run_dump_test_n64 "micromips-branch-absolute-addend-n64" prer6
 
 # Jalx test
 run_dump_test "jalx-1"
@@ -408,77 +428,77 @@ if { $linux_gnu } {
 	      "jalx-2"]]
 }
 
-run_dump_test_o32 "jalx-addend"
-run_dump_test_o32 "jalx-local"
-run_dump_test_o32 "bal-jalx-addend"
-run_dump_test_o32 "bal-jalx-addend-micromips"
-run_dump_test_o32 "bal-jalx-local"
-run_dump_test_o32 "bal-jalx-local-micromips"
-run_dump_test_o32 "bal-jalx-pic"
-run_dump_test_o32 "bal-jalx-pic-micromips"
-run_dump_test_o32 "bal-jalx-pic-ignore"
-run_dump_test_o32 "bal-jalx-pic-ignore-micromips"
-run_dump_test_n32 "jalx-addend-n32"
-run_dump_test_n32 "jalx-local-n32"
-run_dump_test_n32 "bal-jalx-addend-n32"
-run_dump_test_n32 "bal-jalx-addend-micromips-n32"
-run_dump_test_n32 "bal-jalx-local-n32"
-run_dump_test_n32 "bal-jalx-local-micromips-n32"
-run_dump_test_n32 "bal-jalx-pic-n32"
-run_dump_test_n32 "bal-jalx-pic-micromips-n32"
-run_dump_test_n32 "bal-jalx-pic-ignore-n32"
-run_dump_test_n32 "bal-jalx-pic-ignore-micromips-n32"
-run_dump_test_n64 "jalx-addend-n64"
-run_dump_test_n64 "jalx-local-n64"
-run_dump_test_n64 "bal-jalx-addend-n64"
-run_dump_test_n64 "bal-jalx-addend-micromips-n64"
-run_dump_test_n64 "bal-jalx-local-n64"
-run_dump_test_n64 "bal-jalx-local-micromips-n64"
-run_dump_test_n64 "bal-jalx-pic-n64"
-run_dump_test_n64 "bal-jalx-pic-micromips-n64"
-run_dump_test_n64 "bal-jalx-pic-ignore-n64"
-run_dump_test_n64 "bal-jalx-pic-ignore-micromips-n64"
+run_dump_test_o32 "jalx-addend" prer6
+run_dump_test_o32 "jalx-local" prer6
+run_dump_test_o32 "bal-jalx-addend" prer6
+run_dump_test_o32 "bal-jalx-addend-micromips" prer6
+run_dump_test_o32 "bal-jalx-local" prer6
+run_dump_test_o32 "bal-jalx-local-micromips" prer6
+run_dump_test_o32 "bal-jalx-pic" prer6
+run_dump_test_o32 "bal-jalx-pic-micromips" prer6
+run_dump_test_o32 "bal-jalx-pic-ignore" prer6
+run_dump_test_o32 "bal-jalx-pic-ignore-micromips" prer6
+run_dump_test_n32 "jalx-addend-n32" prer6
+run_dump_test_n32 "jalx-local-n32" prer6
+run_dump_test_n32 "bal-jalx-addend-n32" prer6
+run_dump_test_n32 "bal-jalx-addend-micromips-n32" prer6
+run_dump_test_n32 "bal-jalx-local-n32" prer6
+run_dump_test_n32 "bal-jalx-local-micromips-n32" prer6
+run_dump_test_n32 "bal-jalx-pic-n32" prer6
+run_dump_test_n32 "bal-jalx-pic-micromips-n32" prer6
+run_dump_test_n32 "bal-jalx-pic-ignore-n32" prer6
+run_dump_test_n32 "bal-jalx-pic-ignore-micromips-n32" prer6
+run_dump_test_n64 "jalx-addend-n64" prer6
+run_dump_test_n64 "jalx-local-n64" prer6
+run_dump_test_n64 "bal-jalx-addend-n64" prer6
+run_dump_test_n64 "bal-jalx-addend-micromips-n64" prer6
+run_dump_test_n64 "bal-jalx-local-n64" prer6
+run_dump_test_n64 "bal-jalx-local-micromips-n64" prer6
+run_dump_test_n64 "bal-jalx-pic-n64" prer6
+run_dump_test_n64 "bal-jalx-pic-micromips-n64" prer6
+run_dump_test_n64 "bal-jalx-pic-ignore-n64" prer6
+run_dump_test_n64 "bal-jalx-pic-ignore-micromips-n64" prer6
 
-run_dump_test_o32 "unaligned-jalx-0"
-run_dump_test_n32 "unaligned-jalx-0" [list [list name (n32)]]
-run_dump_test_o32 "unaligned-jalx-1"
-run_dump_test_n32 "unaligned-jalx-1" [list [list name (n32)]]
-run_dump_test_o32 "unaligned-jalx-2"
-run_dump_test_n32 "unaligned-jalx-2" [list [list name (n32)]]
-run_dump_test_o32 "unaligned-jalx-3"
-run_dump_test_n32 "unaligned-jalx-3" [list [list name (n32)]]
-run_dump_test_o32 "unaligned-jalx-mips16-0"
-run_dump_test_n32 "unaligned-jalx-mips16-0" [list [list name (n32)]]
-run_dump_test_o32 "unaligned-jalx-mips16-1"
-run_dump_test_n32 "unaligned-jalx-mips16-1" [list [list name (n32)]]
-run_dump_test_o32 "unaligned-jalx-micromips-0"
-run_dump_test_n32 "unaligned-jalx-micromips-0" [list [list name (n32)]]
-run_dump_test_o32 "unaligned-jalx-micromips-1"
-run_dump_test_n32 "unaligned-jalx-micromips-1" [list [list name (n32)]]
+run_dump_test_o32 "unaligned-jalx-0" prer6
+run_dump_test_n32 "unaligned-jalx-0" [list prer6 [list name (n32)]]
+run_dump_test_o32 "unaligned-jalx-1" prer6
+run_dump_test_n32 "unaligned-jalx-1" [list prer6 [list name (n32)]]
+run_dump_test_o32 "unaligned-jalx-2" prer6
+run_dump_test_n32 "unaligned-jalx-2" [list prer6 [list name (n32)]]
+run_dump_test_o32 "unaligned-jalx-3" prer6
+run_dump_test_n32 "unaligned-jalx-3" [list prer6 [list name (n32)]]
+run_dump_test_o32 "unaligned-jalx-mips16-0" prer6
+run_dump_test_n32 "unaligned-jalx-mips16-0" [list prer6 [list name (n32)]]
+run_dump_test_o32 "unaligned-jalx-mips16-1" prer6
+run_dump_test_n32 "unaligned-jalx-mips16-1" [list prer6 [list name (n32)]]
+run_dump_test_o32 "unaligned-jalx-micromips-0" prer6
+run_dump_test_n32 "unaligned-jalx-micromips-0" [list prer6 [list name (n32)]]
+run_dump_test_o32 "unaligned-jalx-micromips-1" prer6
+run_dump_test_n32 "unaligned-jalx-micromips-1" [list prer6 [list name (n32)]]
 
-run_dump_test_n32 "unaligned-jalx-addend-0"
-run_dump_test_n32 "unaligned-jalx-addend-1"
-run_dump_test_n32 "unaligned-jalx-addend-2"
-run_dump_test_n32 "unaligned-jalx-addend-3"
-run_dump_test_n32 "unaligned-jalx-addend-mips16-0"
-run_dump_test_n32 "unaligned-jalx-addend-mips16-1"
-run_dump_test_n32 "unaligned-jalx-addend-micromips-0"
-run_dump_test_n32 "unaligned-jalx-addend-micromips-1"
+run_dump_test_n32 "unaligned-jalx-addend-0" prer6
+run_dump_test_n32 "unaligned-jalx-addend-1" prer6
+run_dump_test_n32 "unaligned-jalx-addend-2" prer6
+run_dump_test_n32 "unaligned-jalx-addend-3" prer6
+run_dump_test_n32 "unaligned-jalx-addend-mips16-0" prer6
+run_dump_test_n32 "unaligned-jalx-addend-mips16-1" prer6
+run_dump_test_n32 "unaligned-jalx-addend-micromips-0" prer6
+run_dump_test_n32 "unaligned-jalx-addend-micromips-1" prer6
 
 run_dump_test_o32 "unaligned-branch" noarch
 
-run_dump_test_n32 "unaligned-branch-2"
-run_dump_test_n32 "unaligned-branch-ignore-2"
-run_dump_test_n32 "unaligned-branch-r6-1"
-run_dump_test_n32 "unaligned-branch-ignore-r6-1"
+run_dump_test_n32 "unaligned-branch-2" prer6
+run_dump_test_n32 "unaligned-branch-ignore-2" prer6
+run_dump_test_n32 "unaligned-branch-r6-1" prer6
+run_dump_test_n32 "unaligned-branch-ignore-r6-1" prer6
 run_dump_test_n32 "unaligned-branch-r6-2" noarch
-run_dump_test_n32 "unaligned-branch-mips16"
-run_dump_test_n32 "unaligned-branch-ignore-mips16"
-run_dump_test_n32 "unaligned-branch-micromips"
-run_dump_test_n32 "unaligned-branch-ignore-micromips"
-run_dump_test_n32 "unaligned-jump"
-run_dump_test_n32 "unaligned-jump-mips16"
-run_dump_test_n32 "unaligned-jump-micromips"
+run_dump_test_n32 "unaligned-branch-mips16" prer6
+run_dump_test_n32 "unaligned-branch-ignore-mips16" prer6
+run_dump_test_n32 "unaligned-branch-micromips" prer6
+run_dump_test_n32 "unaligned-branch-ignore-micromips" prer6
+run_dump_test_n32 "unaligned-jump" prer6
+run_dump_test_n32 "unaligned-jump-mips16" prer6
+run_dump_test_n32 "unaligned-jump-micromips" prer6
 
 run_dump_test_o32 "unaligned-lwpc-0" noarch
 run_dump_test_o32 "unaligned-lwpc-1" noarch
@@ -509,21 +529,21 @@ if { $linux_gnu } {
 }
 
 if { $embedded_elf } {
-    run_dump_test_n32 "elf-rel-got-n32-embed" {{as -EB} {ld -EB}}
-    run_dump_test_n32 "elf-rel-xgot-n32-embed" {{as -EB} {ld -EB}}
+    run_dump_test_n32 "elf-rel-got-n32-embed" {prer6 {as -EB} {ld -EB}}
+    run_dump_test_n32 "elf-rel-xgot-n32-embed" {prer6 {as -EB} {ld -EB}}
 } else {
-    run_dump_test_n32 "elf-rel-got-n32" {{as -EB} {ld -EB}}
-    run_dump_test_n32 "elf-rel-xgot-n32" {{as -EB} {ld -EB}}
+    run_dump_test_n32 "elf-rel-got-n32" {prer6 {as -EB} {ld -EB}}
+    run_dump_test_n32 "elf-rel-xgot-n32" {prer6 {as -EB} {ld -EB}}
 }
 if { $irix } {
     run_dump_test_n64 "elf-rel-got-n64-irix"
     run_dump_test_n64 "elf-rel-xgot-n64-irix"
 } elseif { $embedded_elf } {
-    run_dump_test_n64 "elf-rel-got-n64-embed" {{as -EB} {ld -EB}}
-    run_dump_test_n64 "elf-rel-xgot-n64-embed" {{as -EB} {ld -EB}}
+    run_dump_test_n64 "elf-rel-got-n64-embed" {prer6 {as -EB} {ld -EB}}
+    run_dump_test_n64 "elf-rel-xgot-n64-embed" {prer6 {as -EB} {ld -EB}}
 } else {
-    run_dump_test_n64 "elf-rel-got-n64" {{as -EB} {ld -EB}}
-    run_dump_test_n64 "elf-rel-xgot-n64" {{as -EB} {ld -EB}}
+    run_dump_test_n64 "elf-rel-got-n64" {prer6 {as -EB} {ld -EB}}
+    run_dump_test_n64 "elf-rel-xgot-n64" {prer6 {as -EB} {ld -EB}}
 }
 
 run_dump_test_n32 "relax-jalr-n32"
@@ -961,7 +981,8 @@ if { $linux_gnu } {
     run_dump_test_o32 "got-dump-1"
     run_dump_test_n32 "got-dump-1" [list [list name (n32)]]
     run_dump_test_n64 "got-dump-2" noarch
-    run_dump_test "reloc-estimate-1"
+    run_dump_test_o32 "reloc-estimate-1"
+	run_dump_test_n32 "reloc-estimate-1" [list [list name (n32)]]
 }
 
 run_dump_test_n32 "emit-relocs-1" {{as -EB} {ld -EB}}
@@ -986,7 +1007,7 @@ if { $linux_gnu && $has_abi(o32) } {
 			   "-shared -melf32btsmip -T stub-dynsym-1.ld $lflag" \
 			   "" \
 			   [concat \
-				"-EB $aflag -32 -KPIC" \
+				"-EB $aflag [mips_prer6_asflags $aflag] -32 -KPIC" \
 				"--defsym base_syms=$base_syms" \
 				"--defsym dynsym=0x$dynsym"] \
 			   [list "stub-dynsym-1.s"] \
@@ -999,7 +1020,7 @@ if { $linux_gnu && $has_abi(o32) } {
 	     [list \
 		 "Retained stubs for dynsyms ($isa)" \
 		 "-shared -melf32btsmip -T stub-dynsym-2.ld $lflag" "" \
-		 "-EB $aflag -32 -KPIC" \
+		 "-EB $aflag [mips_prer6_asflags $aflag] -32 -KPIC" \
 		 [list "stub-dynsym-2.s"] \
 		 [list \
 		     [list \
@@ -1019,7 +1040,7 @@ if { $linux_gnu && $has_abi(o32) } {
 		 "Discarded stubs for dynsyms ($isa)" \
 		 "-shared -melf32btsmip -T stub-dynsym-discard-2.ld $lflag" \
 		 "" \
-		 "-EB $aflag -32 -KPIC" \
+		 "-EB $aflag [mips_prer6_asflags $aflag] -32 -KPIC" \
 		 [list "stub-dynsym-2.s"] \
 		 [list \
 		     [list \
@@ -1312,14 +1333,14 @@ foreach { abi } $abis {
 	[list \
 	    "MIPS JALR reloc test ($abi)" \
 	    "$abi_ldflags($abi) -T jalr3.ld" "" \
-	    "$abi_asflags($abi)" \
+	    "$abi_asflags($abi) [mips_prer6_asflags $abi_asflags($abi)]" \
 	    [list ../../../gas/testsuite/gas/mips/jalr3.s] \
 	    [list "objdump -d jalr3.dd"] \
 	    "jalr3-${abi}"] \
 	[list \
 	    "MIPS JALR reloc unaligned/cross-mode link test ($abi)" \
 	    "$abi_ldflags($abi) -T jalr3.ld" "" \
-	    "$abi_asflags($abi)" \
+	    "$abi_asflags($abi) [mips_prer6_asflags $abi_asflags($abi)]" \
 	    [list ../../../gas/testsuite/gas/mips/jalr4.s] \
 	    [list "objdump {-d --prefix-addresses --show-raw-insn} jalr4.dd"] \
 	    "jalr4-${abi}"] \
@@ -1358,6 +1379,7 @@ proc run_mips_plt_test { name abi filter micromips suffix {extra {}} } {
     if {[string equal $abi o32]} {
 	append as_flags " -march=mips2"
     }
+	set as_flags [concat $as_flags [mips_prer6_asflags $as_flags]]
     set ld_flags "$abi_ldflags($abi) -T compressed-plt-1.ld"
     set dynobj "tmpdir/compressed-plt-1-${abi}-dyn.so"
     set files [list]
@@ -1434,7 +1456,7 @@ if { $linux_gnu && $has_abi(n64) } {
 	[list "MIPS n64 PLT 32-bit range test 1" \
 	      "$abi_ldflags(n64) -T n64-plt-1.ld -e foo" \
 	      "tmpdir/n64-plt-lib.so" \
-	      "$abi_asflags(n64)" \
+	      "$abi_asflags(n64) [mips_prer6_asflags $abi_asflags(n64)]" \
 	      { n64-plt.s } \
 	      { { objdump -d n64-plt-1.dd } \
 		{ readelf -A n64-plt-1.gd } } \
@@ -1456,11 +1478,30 @@ if { $linux_gnu && $has_abi(n64) } {
 	[list "MIPS n64 PLT 32-bit range test 4" \
 	      "$abi_ldflags(n64) -T n64-plt-4.ld -e foo" \
 	      "tmpdir/n64-plt-lib.so" \
-	      "$abi_asflags(n64)" \
+	      "$abi_asflags(n64) [mips_prer6_asflags $abi_asflags(n64)]" \
 	      { n64-plt.s } \
 	      { { objdump -d n64-plt-4.dd } \
 		{ readelf -A n64-plt-4.gd } } \
 	      "n64-plt-4"]]
+	run_ld_link_tests [list \
+    [list "MIPSr6 n64 PLT 32-bit range test 1" \
+	      "$abi_ldflags(n64) -T n64-plt-1.ld -e foo" \
+	      "tmpdir/n64-plt-lib.so" \
+	      "-mips64r6\
+		  [regsub -- {-march=[^[:blank:]]*} $abi_asflags(n64) {}]" \
+	      { n64-plt.s } \
+	      { { objdump -d n64-plt-1-r6.dd } \
+		{ readelf -A n64-plt-1.gd } } \
+	      "n64-plt-1-r6"] \
+    [list "MIPSr6 n64 PLT 32-bit range test 4" \
+	      "$abi_ldflags(n64) -T n64-plt-4.ld -e foo" \
+	      "tmpdir/n64-plt-lib.so" \
+	      "-mips64r6\
+	       [regsub -- {-march=[^[:blank:]]*} $abi_asflags(n64) {}]" \
+	      { n64-plt.s } \
+	      { { objdump -d n64-plt-4-r6.dd } \
+		{ readelf -A n64-plt-4.gd } } \
+      "n64-plt-4-r6"]]
 }
 
 # PR ld/19908 export class tests.
@@ -1496,7 +1537,8 @@ if { $has_abi(o32) } {
     run_ld_link_tests [list \
 	[list \
 	    "PR ld/21334 MIPS GOT16 relocation in static binary" \
-	    "$abi_ldflags(o32) -e foo -T pr21334.ld" "" "$abi_asflags(o32)" \
+	    "$abi_ldflags(o32) -e foo -T pr21334.ld" "" \
+		"$abi_asflags(o32) [mips_prer6_asflags $abi_asflags(o32)]" \
 	    {pr21334.s} \
 	    {{objdump {-d --prefix-addresses} pr21334.dd} \
 	     {readelf -A pr21334.gd}} \
@@ -1531,7 +1573,7 @@ if { $has_abi(o32) } {
 	[list \
 	    "microMIPS link PIC branch relaxation with offset" \
 	    "$abi_ldflags(o32) -shared -T relax-offset.ld" "" \
-	    "$abi_asflags(o32) -relax-branch -mmicromips" \
+	    "$abi_asflags(o32) -relax-branch -mmicromips [mips_prer6_asflags $abi_asflags(o32)]" \
 	    {../../../gas/testsuite/gas/mips/relax-offset.s} \
 	    {{objdump \
 	      {-d --prefix-addresses --show-raw-insn} \
@@ -1684,7 +1726,7 @@ proc run_mips_undefweak_test { name abi args } {
 		"$name" \
 		"$abi_ldflags($abi) -e foo -T pr21375${scrsuf}.ld ${ldxtra}" \
 		"" \
-		"$abi_asflags($abi) ${asxtra}" \
+		"$abi_asflags($abi) ${asxtra} [mips_prer6_asflags $abi_asflags($abi)]" \
 		[list pr21375${srcsuf}.s] \
 		[list \
 		    [list objdump -d pr21375${objsuf}.dd] \
@@ -1763,11 +1805,11 @@ run_dump_test "pic-reloc-2"
 run_dump_test "pic-reloc-3"
 run_dump_test "pic-reloc-4"
 run_dump_test_o32 "pic-reloc-5"
-run_dump_test_o32 "pic-reloc-5" [list [list name (microMIPS)] \
+run_dump_test_o32 "pic-reloc-5" [list prer6 [list name (microMIPS)] \
 				      [list as "-mmicromips"]]
-run_dump_test_o32 "pic-reloc-6"
+run_dump_test_o32 "pic-reloc-6" prer6
 run_dump_test_n64 "pic-reloc-7"
-run_dump_test_n64 "pic-reloc-7" [list [list name (microMIPS)] \
+run_dump_test_n64 "pic-reloc-7" [list prer6 [list name (microMIPS)] \
 				      [list as "-mmicromips"]]
 
 run_dump_test_o32 "reloc-pcrel-r6"

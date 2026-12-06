@@ -1,5 +1,6 @@
 #source: nan-legacy.s
 #source: nan-legacy.s
+#as: [mips_prer6_asflags]
 #ld: -r
 #objdump: -p
 

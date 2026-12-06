@@ -1,5 +1,6 @@
 #source: attr-gnu-8-1.s
 #source: attr-gnu-8-0.s
+#as: [mips_prer6_asflags]
 #ld: -r
 #readelf: -A
 

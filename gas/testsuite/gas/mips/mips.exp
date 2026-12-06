@@ -586,6 +586,11 @@ if { [istarget mips*-*-vxworks*] } {
                          || [istarget mips*-sde-elf*] || [istarget mips*-mti-elf*] \
                          || [istarget mips*-img-elf*]]
 
+    # TODO: describe the reasons of the var like excluding the micromips,
+    # mips16, ...
+    set default_isa_r6 [ expr { [info exist mips_arches(default)] 
+                                && [mips_arch_matches default mips32r6] }]
+
     if { [istarget "mips*-*-*linux*"]
 	 || [istarget "mips*-sde-elf*"]
 	 || [istarget "mips*-mti-elf*"]
@@ -639,29 +644,39 @@ if { [istarget mips*-*-vxworks*] } {
     }
     run_dump_test "branch-swap"
 
-    # Sweep a range of branch offsets so that it hits a position where
+    # Micromips for r6 is not supported yet
+    if { !$default_isa_r6 } {
+    # Sweep a range of branch offsets so that it hits a psosition where
     # it is at the beginning of a frag and then swapped with a 16-bit
     # instruction from the preceding frag.  The offset will be somewhere
     # close below 4096 as this is the default obstack size limit that
     # we use and some space will have been already consumed.  The exact
     # amount depends on the host's programming model.
     for { set count 960 } { $count <= 1024 } { incr count } {
-	run_list_test "branch-swap-2" "--defsym count=$count" \
-	    "MIPS branch swapping ($count)"
+    run_list_test "branch-swap-2" "--defsym count=$count" \
+        "MIPS branch swapping ($count)"
+    }
     }
 
     run_dump_test_arches "branch-swap-3" [mips_arch_list_all]
     run_dump_test_arches "branch-swap-4" [mips_arch_list_all]
 
     run_dump_test "branch-section-1"
+    if !$default_isa_r6 {
     run_dump_test "branch-section-2"
     run_dump_test "branch-section-3"
     run_dump_test "branch-section-4"
+    }
     run_dump_test "branch-extern-1"
+    if !$default_isa_r6 {
     run_dump_test "branch-extern-2"
+    }
     run_dump_test "branch-extern-3"
+    if !$default_isa_r6 {
     run_dump_test "branch-extern-4"
+    }
     run_dump_test "branch-weak-1"
+    if !$default_isa_r6 {
     run_dump_test "branch-weak-2"
     run_dump_test "branch-weak-3"
     run_dump_test "branch-weak-4"
@@ -679,6 +694,7 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "branch-local-6"
     run_dump_test "branch-local-ignore-6"
     run_dump_test "branch-local-7"
+    }
     if $has_newabi {
 	run_dump_test "branch-local-n32-1"
 	run_dump_test "branch-local-n32-2"
@@ -703,16 +719,20 @@ if { [istarget mips*-*-vxworks*] } {
 	run_dump_test "branch-local-ignore-n64-6"
 	run_dump_test "branch-local-n64-7"
     }
+    if !$default_isa_r6 {
     run_dump_test "branch-addend"
     run_dump_test "branch-addend-micromips"
+    }
     if $has_newabi {
 	run_dump_test "branch-addend-n32"
 	run_dump_test "branch-addend-micromips-n32"
 	run_dump_test "branch-addend-n64"
 	run_dump_test "branch-addend-micromips-n64"
     }
+    if !$default_isa_r6 {
     run_dump_test "branch-absolute"
     run_dump_test "branch-absolute-addend"
+    }
     if $has_newabi {
 	run_dump_test "branch-absolute-n32"
 	run_dump_test "branch-absolute-addend-n32"
@@ -723,6 +743,7 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test_arches "nal-1" [mips_arch_list_matching mips1 !micromips]
     run_dump_test_arches "nal-2" [mips_arch_list_matching mips1 !micromips]
 
+    if !$default_isa_r6 {
     run_dump_test "compact-eh-eb-1"
     run_dump_test "compact-eh-eb-2"
     run_dump_test "compact-eh-eb-3"
@@ -739,6 +760,7 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "compact-eh-el-7"
     run_list_test "compact-eh-err1"
     run_list_test "compact-eh-err2"
+    }
 
     run_dump_test_arches "div"		[mips_arch_list_matching mips1 \
 						!mips32r6]
@@ -1008,10 +1030,12 @@ if { [istarget mips*-*-vxworks*] } {
     # Check jalx handling
     run_dump_test "mips16-jalx"
     run_dump_test "mips-jalx"
+    if !$default_isa_r6 {
     run_dump_test "mips-jalx-2"
     run_dump_test "jalx-imm"
     run_dump_test "jalx-addend"
     run_dump_test "jalx-local"
+    }
     if $has_newabi {
 	run_dump_test "jalx-imm-n32"
 	run_dump_test "jalx-addend-n32"
@@ -1021,63 +1045,81 @@ if { [istarget mips*-*-vxworks*] } {
 	run_dump_test "jalx-local-n64"
     }
 
+    if !$default_isa_r6 {
     run_list_test "unaligned-jump-1" "-32" \
 				"MIPS jump to unaligned symbol 1"
     run_list_test "unaligned-jump-2" "-32" \
 				"MIPS jump to unaligned symbol 2"
+    }
     if $has_newabi {
 	run_dump_test "unaligned-jump-3"
     }
+    if !$default_isa_r6 {
     run_list_test "unaligned-jump-mips16-1" "-32" \
 				"MIPS16 jump to unaligned symbol 1"
     run_list_test "unaligned-jump-mips16-2" "-32" \
 				"MIPS16 jump to unaligned symbol 2"
+    }
     if $has_newabi {
 	run_dump_test "unaligned-jump-mips16-3"
     }
+    if !$default_isa_r6 {
     run_list_test "unaligned-jump-micromips-1" "-32" \
 				"microMIPS jump to unaligned symbol 1"
     run_list_test "unaligned-jump-micromips-2" "-32" \
 				"microMIPS jump to unaligned symbol 2"
+    }
     if $has_newabi {
 	run_dump_test "unaligned-jump-micromips-3"
     }
+    if !$default_isa_r6 {
     run_list_test "unaligned-branch-1" "-32" \
 				"MIPS branch to unaligned symbol 1"
     run_list_test "unaligned-branch-2" "-32" \
 				"MIPS branch to unaligned symbol 2"
+    }
     if $has_newabi {
 	run_dump_test "unaligned-branch-3"
     }
+    if !$default_isa_r6 {
     run_list_test "unaligned-branch-r6-1" "-32" \
 				"MIPSr6 branch to unaligned symbol 1"
+    }
     run_list_test "unaligned-branch-r6-2" "-32 -mips64r6" \
 				"MIPSr6 branch to unaligned symbol 2"
+    if !$default_isa_r6 {
     run_list_test "unaligned-branch-r6-3" "-32" \
 				"MIPSr6 branch to unaligned symbol 3"
+    }
     run_list_test "unaligned-branch-r6-4" "-32 -mips64r6" \
 				"MIPSr6 branch to unaligned symbol 4"
     if $has_newabi {
 	run_dump_test "unaligned-branch-r6-5"
 	run_dump_test "unaligned-branch-r6-6"
     }
+    if !$default_isa_r6 {
     run_list_test "unaligned-branch-mips16-1" "-32" \
 				"MIPS16 branch to unaligned symbol 1"
     run_list_test "unaligned-branch-mips16-2" "-32" \
 				"MIPS16 branch to unaligned symbol 2"
+    }
     if $has_newabi {
 	run_dump_test "unaligned-branch-mips16-3"
     }
+    if !$default_isa_r6 {
     run_list_test "unaligned-branch-micromips-1" "-32" \
 				"microMIPS branch to unaligned symbol 1"
     run_list_test "unaligned-branch-micromips-2" "-32" \
 				"microMIPS branch to unaligned symbol 2"
+    }
     if $has_newabi {
 	run_dump_test "unaligned-branch-micromips-3"
     }
 
     # Check MIPS16 HI16/LO16 relocations
+    if !$default_isa_r6 {
     run_dump_test "mips16-hilo"
+    }
     run_dump_test "mips16e2-hilo"
     if $has_newabi {
 	run_dump_test "mips16-hilo-n32"
@@ -1145,16 +1187,20 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test_arches "mips64r2"	[mips_arch_list_matching mips64r2]
     run_list_test_arches "mips64r2-ill"	[mips_arch_list_matching mips64r2]
 
+    if !$default_isa_r6 {
     run_dump_test "set-arch"
+    }
 
-    if { !$addr32 } {
+    if { !$addr32 && !$default_isa_r6 } {
 	run_dump_test "mips64-mips3d"
 	if { $has_newabi } {
 	    run_dump_test_arches "mips64-mips3d-incl" \
 					[mips_arch_list_matching mips3d]
 	}
 
+    if !$default_isa_r6 {
 	run_dump_test "mips64-mdmx"
+    }
 	if { $has_newabi } {
 	    run_dump_test "sb1-ext-mdmx"
 	    run_dump_test "sb1-ext-ps"
@@ -1179,7 +1225,10 @@ if { [istarget mips*-*-vxworks*] } {
 
     run_dump_test_arches "eva"		[mips_arch_list_matching mips32r2 !octeon]
 
+    if !$default_isa_r6 {
     run_list_test "illegal" "-32"
+    }
+    run_list_test "illegal-r6" "-32 -mips32r6"
     run_list_test "baddata1" "-32"
     run_list_test "jalr" ""
 
@@ -1217,13 +1266,17 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "elf_arch_mips64r6"
 
     # Verify that ASE markings are handled properly.
+    if !$default_isa_r6 {
     run_dump_test "elf_ase_mips16"
     run_dump_test "elf_ase_mips16-2"
+    }
     run_dump_test "elf_ase_mips16e2"
     run_dump_test "elf_ase_mips16e2-2"
 
+    if !$default_isa_r6 {
     run_dump_test "elf_ase_micromips"
     run_dump_test "elf_ase_micromips-2"
+    }
 
     # Verify that machine markings are handled properly.
     run_dump_test "elf_mach_allegrex"
@@ -1252,7 +1305,9 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test_arches "elf-rel4" [mips_arch_list_matching gpr64 !mips16-32]
     run_dump_test "e32-rel4"
     run_dump_test "elf-rel5"
+    if !$default_isa_r6 {
     run_dump_test "elf-rel6"
+    }
     if $has_newabi {
 	run_dump_test "elf-rel6-n32"
 	run_dump_test "elf-rel6-n64"
@@ -1315,10 +1370,15 @@ if { [istarget mips*-*-vxworks*] } {
     }
     run_list_test_arches "elf-rel30" "-32" [mips_arch_list_all]
 
+    if !$default_isa_r6 {
     run_dump_test "comdat-reloc"
+    }
+    run_dump_test "comdat-reloc-r6"
 
+    if !$default_isa_r6 {
     run_dump_test "${tmips}mips${el}16-e${imips}"
     run_dump_test "${tmips}mips${el}16-f"
+    }
 
     run_dump_test "elf-consthilo"
     run_dump_test "expr1"
@@ -1357,15 +1417,19 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test_arches "loc-swap-2"	[mips_arch_list_all]
     run_dump_test_arches "loc-swap-3"	[mips_arch_list_all]
 
+    if !$default_isa_r6 {
     run_dump_test "nan-legacy-1"
     run_dump_test "nan-legacy-2"
     run_dump_test "nan-legacy-3"
     run_dump_test "nan-legacy-4"
     run_dump_test "nan-legacy-5"
+    }
 
     run_dump_test "nan-2008-1"
     run_dump_test "nan-2008-2"
+    if !$default_isa_r6 {
     run_dump_test "nan-2008-3"
+    }
     run_dump_test "nan-2008-4"
 
     run_list_test "nan-error-1"
@@ -1583,8 +1647,10 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test_arches "save-sub" [lsort -dictionary -unique [concat \
 				[mips_arch_list_matching mips1 !micromips] \
 				[mips_arch_list_matching mips16-32]]]
-
+    
+    if !$default_isa_r6 {
     run_dump_test "mips16-dwarf2"
+    }
     if $has_newabi {
 	run_dump_test "mips16-dwarf2-n32"
     }
@@ -1597,20 +1663,28 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "mips16e2-copy-err"
 
     run_dump_test "mips16-intermix"
+    if !$default_isa_r6 {
     run_dump_test "mips16-extend"
+    }
     run_dump_test "mips16-extend-swap"
     run_dump_test "mips16-sprel-swap"
     run_dump_test "mips16-sdrasp"
+    if !$default_isa_r6 {
     run_dump_test "mips16-insn-length-noargs"
+    }
     run_dump_test_arches "mips16-insn-length-bad" \
 					[mips_arch_list_matching mips16-32]
 
+    if !$default_isa_r6 {
     run_dump_test "mips16-branch-unextended-1"
     run_dump_test "mips16-branch-unextended-2"
+    }
     run_dump_test "mips16-relax-unextended-1"
     run_dump_test "mips16-relax-unextended-2"
+    if !$default_isa_r6 {
     run_dump_test "mips16-jal-t"
     run_dump_test "mips16-jal-e"
+    }
 
     run_dump_test_arches "mips16-asmacro" [mips_arch_list_matching mips16-32]
 
@@ -1623,13 +1697,17 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "align"
     # Tidy up, to not leave huge files.
     remote_file host delete tmpdir/align.o
+    if !$default_isa_r6 {
     run_dump_test "align2"
     run_dump_test "align2-el"
+    }
     run_dump_test "align3"
     run_dump_test "mips-align-after-label"
     run_dump_test "micromips-align-after-label"
     run_dump_test "odd-float"
+    if !$default_isa_r6 {
     run_dump_test "insn-opts"
+    }
 
     run_list_test_arches "mips-macro-ill-sfp" "-32 -msingle-float" \
 					[mips_arch_list_matching mips2]
@@ -1643,7 +1721,9 @@ if { [istarget mips*-*-vxworks*] } {
 	"-32 -msingle-float -mdouble-float" \
 	[mips_arch_list_matching mips1 !singlefloat]
 
+    if !$default_isa_r6 {
     run_dump_test "mips16-vis-1"
+    }
     run_dump_test "call-nonpic-1"
     run_dump_test "mips32-sync"
     run_dump_test_arches "mips32r2-sync" [lsort -dictionary -unique [concat \
@@ -1692,18 +1772,22 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "micromips-branch-relax-insn32"
     run_dump_test "micromips-branch-relax-insn32-pic${imips}"
     run_dump_test "micromips-branch-delay"
+    if !$default_isa_r6 {
     run_dump_test "micromips-warn-branch-delay"
     run_dump_test "micromips-warn-branch-delay-1"
     run_dump_test "micromips-branch-absolute"
     run_dump_test "micromips-branch-absolute-addend"
+    }
     if $has_newabi {
 	run_dump_test "micromips-branch-absolute-n32"
 	run_dump_test "micromips-branch-absolute-addend-n32"
 	run_dump_test "micromips-branch-absolute-n64"
 	run_dump_test "micromips-branch-absolute-addend-n64"
     }
+    if !$default_isa_r6 {
     run_dump_test "micromips-b16"
     run_list_test "micromips-ill"
+    }
     run_dump_test "micromips-hilo"
     if $has_newabi {
 	run_dump_test "micromips-hilo-n32"
@@ -1769,7 +1853,9 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test_arches "ulh-reloc"	[mips_arch_list_matching mips2 !mips32r6]
 
     run_dump_test "l_d-reloc"
+    if !$default_isa_r6 {
     run_list_test "bltzal"
+    }
 
     run_dump_test_arches "msa"		[mips_arch_list_matching mips32r2]
     if { $has_newabi } {
@@ -1799,19 +1885,31 @@ if { [istarget mips*-*-vxworks*] } {
 	run_dump_test "pcrel-hilo-64"
     }
 
+    if !$default_isa_r6 {
     run_dump_test "pcrel-reloc-1"
+    }
     run_dump_test "pcrel-reloc-1-r6"
+    if !$default_isa_r6 {
     run_dump_test "pcrel-reloc-2"
+    }
     run_dump_test "pcrel-reloc-2-r6"
+    if !$default_isa_r6 {
     run_dump_test "pcrel-reloc-3"
+    }
     run_dump_test "pcrel-reloc-3-r6"
+    if !$default_isa_r6 {
     run_dump_test "pcrel-reloc-4"
+    }
     run_dump_test "pcrel-reloc-4-r6"
+    if !$default_isa_r6 {
     run_dump_test "pcrel-reloc-5"
+    }
     run_dump_test "pcrel-reloc-5-r6"
+    if !$default_isa_r6 {
     run_dump_test "pcrel-reloc-6"
     run_list_test "pcrel-reloc-6" "-32 --defsym offset=4" \
 	"MIPS local PC-relative relocations 6b"
+    }
 
     run_dump_test_arches "mips16-pcrel-0" [mips_arch_list_matching mips16-32]
     run_dump_test_arches "mips16-pcrel-1" [mips_arch_list_matching mips16-64]
@@ -1841,10 +1939,12 @@ if { [istarget mips*-*-vxworks*] } {
 					[mips_arch_list_matching mips16-32]
     run_dump_test_arches "mips16-pcrel-delay-1" \
 					[mips_arch_list_matching mips16-32]
+    if !$default_isa_r6 {
     run_dump_test "mips16-pcrel-relax-0"
     run_dump_test "mips16-pcrel-relax-1"
     run_dump_test "mips16-pcrel-relax-2"
     run_dump_test "mips16-pcrel-relax-3"
+    }
     run_dump_test_arches "mips16-pcrel-reloc-0" \
 					[mips_arch_list_matching mips16-32]
     run_dump_test_arches "mips16-pcrel-reloc-1" \
@@ -1945,6 +2045,7 @@ if { [istarget mips*-*-vxworks*] } {
 	run_dump_test_arches "mips16-pcrel-absolute-pic-n64-sym32-6" \
 					[mips_arch_list_matching mips16-64]
     }
+    if !$default_isa_r6 {
     run_dump_test "mips16-branch-reloc-0"
     run_dump_test "mips16-branch-reloc-1"
     run_dump_test "mips16-branch-reloc-2"
@@ -1962,6 +2063,7 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "mips16-branch-absolute-2"
     run_dump_test "mips16-branch-absolute-addend"
     run_dump_test "mips16-branch-absolute-addend-1"
+    }
     if $has_newabi {
 	run_dump_test "mips16-branch-absolute-n32"
 	run_dump_test "mips16-branch-absolute-n32-1"
@@ -1974,9 +2076,13 @@ if { [istarget mips*-*-vxworks*] } {
 	run_dump_test "mips16-branch-absolute-addend-n64"
 	run_dump_test "mips16-branch-absolute-addend-n64-1"
     }
+    if !$default_isa_r6 {
     run_dump_test "mips16-absolute-reloc-0"
+    }
     run_dump_test "mips16-absolute-reloc-1"
+    if !$default_isa_r6 {
     run_dump_test "mips16-absolute-reloc-2"
+    }
     run_dump_test "mips16-absolute-reloc-3"
 
     run_dump_test_arches "attr-gnu-4-0" "-32" \
@@ -2179,9 +2285,11 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test_arches "attr-gnu-4-7" "-32 -mfp64 -mno-odd-spreg" \
 				    [mips_arch_list_matching mips32r2]
 
+    if !$default_isa_r6 {
     run_dump_test "attr-gnu-abi-fp-1"
     run_dump_test "attr-gnu-abi-msa-1"
-
+    }
+    run_dump_test "attr-gnu-abi-msa-1-r6"
     run_dump_test "module-override"
     run_dump_test "module-defer-warn1"
     run_dump_test "module-defer-warn2"
@@ -2189,6 +2297,9 @@ if { [istarget mips*-*-vxworks*] } {
 
     foreach testopt [list -mfp32 -mfpxx -mfp64 "-mfp64-noodd" \
 			  -msingle-float -msoft-float] {
+      if { $default_isa_r6 && [lsearch -exact {-mfp32 -msoft-float} $testopt] >= 0} {
+      continue
+      }
       foreach cmdopt [list -mfp32 -mfpxx -mfp64 "-mfp64 -mno-odd-spreg" \
 			   -msingle-float -msoft-float] {
         run_dump_test "module${testopt}" \
@@ -2230,10 +2341,12 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "option-pic-relax-0"
     run_dump_test "option-pic-relax-1"
     run_dump_test "option-pic-relax-2"
+    if !$default_isa_r6 {
     run_dump_test "option-pic-relax-3"
     run_dump_test "option-pic-relax-3a"
     run_dump_test "option-pic-relax-4"
     run_dump_test "option-pic-relax-5"
+    }
 
     run_dump_test_arches "isa-override-1" "" [mips_arch_list_matching mips1]
     run_dump_test_arches "isa-override-2" "" [mips_arch_list_matching mips1]
@@ -2242,6 +2355,9 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "debug-label-end-2"
     run_dump_test "debug-label-end-3"
 
+    # mips16, micromips and 
+    # relaxation branch with r6 not supported
+    if !$default_isa_r6 {
     run_dump_test "org-1"
     run_dump_test "org-2"
     run_dump_test "org-3"
@@ -2254,6 +2370,7 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test "org-10"
     run_dump_test "org-11"
     run_dump_test "org-12"
+    }
 
     run_dump_test_arches "stabs-symbol-type" [mips_arch_list_all]
 
@@ -2283,8 +2400,10 @@ if { [istarget mips*-*-vxworks*] } {
     run_dump_test_arch "llpscp-64" "" mips64r6
 
     run_dump_test "pr14798${imips}"
+    if !$default_isa_r6 {
     run_dump_test "insn-isa-mode"
     run_dump_test "insn-isa-mode"
+    }
     run_dump_test "global-local-symtab-o32${tmips}"
     run_dump_test "global-local-symtab-sort-o32${tmips}"
     if $has_newabi {

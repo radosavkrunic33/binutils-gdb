@@ -1,5 +1,6 @@
 #name: MIPS jalx-1
 #source: jalx-1.s
+#as: [mips_prer6_asflags]
 #ld: -T jalx-1.ld
 #objdump: -d
 
